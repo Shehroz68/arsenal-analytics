@@ -23,7 +23,6 @@ def main():
     for col in ("hometeam", "awayteam"):
         m[col] = m[col].str.strip().replace(TEAM_ALIASES)
 
-    m = m.dropna(subset=["date", "fthg", "ftag"])
     dupes = m.duplicated(subset=["date", "hometeam", "awayteam"])
     if dupes.any():
         print(f"dropping {dupes.sum()} duplicate rows")
@@ -32,6 +31,7 @@ def main():
     for c in ["fthg", "ftag", "hs", "as", "hst", "ast", "hf", "af", "hc", "ac", "hy", "ay", "hr", "ar"]:
         if c in m:
             m[c] = pd.to_numeric(m[c], errors="coerce")
+    m = m.dropna(subset=["date", "fthg", "ftag"])
     for c in ["b365h", "b365d", "b365a", "psh", "psd", "psa", "whh", "whd", "wha"]:
         if c in m:
             m[c] = pd.to_numeric(m[c], errors="coerce")
