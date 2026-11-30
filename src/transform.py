@@ -23,15 +23,15 @@ def main():
     for col in ("hometeam", "awayteam"):
         m[col] = m[col].str.strip().replace(TEAM_ALIASES)
 
+    for c in ["fthg", "ftag", "hs", "as", "hst", "ast", "hf", "af", "hc", "ac", "hy", "ay", "hr", "ar"]:
+        if c in m:
+            m[c] = pd.to_numeric(m[c], errors="coerce")
+    m = m.dropna(subset=["date", "fthg", "ftag"])
     dupes = m.duplicated(subset=["date", "hometeam", "awayteam"])
     if dupes.any():
         print(f"dropping {dupes.sum()} duplicate rows")
         m = m[~dupes]
 
-    for c in ["fthg", "ftag", "hs", "as", "hst", "ast", "hf", "af", "hc", "ac", "hy", "ay", "hr", "ar"]:
-        if c in m:
-            m[c] = pd.to_numeric(m[c], errors="coerce")
-    m = m.dropna(subset=["date", "fthg", "ftag"])
     for c in ["b365h", "b365d", "b365a", "psh", "psd", "psa", "whh", "whd", "wha"]:
         if c in m:
             m[c] = pd.to_numeric(m[c], errors="coerce")
@@ -39,7 +39,7 @@ def main():
 
     m = m.sort_values(["date", "hometeam"]).reset_index(drop=True)
     m.to_sql("matches", con, if_exists="replace", index=False)
-    con.executescript(open(ROOT / "sql" / "02_views.sql").read())
+    con.executescript((ROOT / "sql" / "02_views.sql").read_text())
     con.execute("CREATE INDEX IF NOT EXISTS ix_matches_date ON matches(date)")
     con.commit()
 

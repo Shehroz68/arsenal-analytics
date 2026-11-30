@@ -13,6 +13,10 @@ class TransformScoreTests(unittest.TestCase):
         frame = pd.DataFrame({"date": ["2020-01-01", "2020-01-02", "2020-01-03", "2020-01-04"],
                               "hometeam": ["A"] * 4, "awayteam": ["B"] * 4,
                               "fthg": ["2", "bad", "1", None], "ftag": ["0", "1", "bad", "0"]})
+        # An incomplete duplicate arriving first must not hide the valid result.
+        incomplete = frame.iloc[[0]].copy()
+        incomplete["fthg"] = "bad"
+        frame = pd.concat([incomplete, frame], ignore_index=True)
         report = pd.DataFrame(columns=["season", "position", "pts", "gf", "ga", "goals_per_sot"])
         saved = []
         def save(data, *args, **kwargs):
