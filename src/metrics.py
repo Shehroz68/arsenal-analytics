@@ -53,7 +53,10 @@ def rps_per_match(p: np.ndarray, y: np.ndarray) -> np.ndarray:
 
 
 def summary(p: np.ndarray, y: np.ndarray) -> dict:
+    """Summarize a nonempty set of forecasts; empty samples have no defined averages."""
     p, y = _validate_forecasts(p, y)
+    if not len(y):
+        raise ValueError("Cannot summarize forecasts without any match outcomes")
     return {
         "n": len(y),
         "log_loss": log_loss_per_match(p, y).mean(),
