@@ -6,6 +6,7 @@
 """
 import sqlite3
 
+import numpy as np
 import pandas as pd
 
 from config import DB_PATH, ROOT
@@ -26,16 +27,16 @@ def main():
     for c in ["fthg", "ftag", "hs", "as", "hst", "ast", "hf", "af", "hc", "ac", "hy", "ay", "hr", "ar"]:
         if c in m:
             m[c] = pd.to_numeric(m[c], errors="coerce")
-    m = m.dropna(subset=["date", "fthg", "ftag"])
+    m = m.dropna(subset=["date", "fthg", "ftag"]).copy()
     dupes = m.duplicated(subset=["date", "hometeam", "awayteam"])
     if dupes.any():
         print(f"dropping {dupes.sum()} duplicate rows")
-        m = m[~dupes]
+        m = m[~dupes].copy()
 
     for c in ["b365h", "b365d", "b365a", "psh", "psd", "psa", "whh", "whd", "wha"]:
         if c in m:
             m[c] = pd.to_numeric(m[c], errors="coerce")
-            m.loc[m[c] <= 1.0, c] = None  # impossible decimal odds
+            m.loc[~np.isfinite(m[c]) | (m[c] <= 1.0), c] = None  # invalid decimal odds
 
     m = m.sort_values(["date", "hometeam"]).reset_index(drop=True)
     m.to_sql("matches", con, if_exists="replace", index=False)

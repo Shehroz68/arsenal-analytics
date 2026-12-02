@@ -17,6 +17,9 @@ class TransformScoreTests(unittest.TestCase):
         incomplete = frame.iloc[[0]].copy()
         incomplete["fthg"] = "bad"
         frame = pd.concat([incomplete, frame], ignore_index=True)
+        frame["b365h"] = float("inf")
+        frame["b365d"] = "3.4"
+        frame["b365a"] = float("-inf")
         report = pd.DataFrame(columns=["season", "position", "pts", "gf", "ga", "goals_per_sot"])
         saved = []
         def save(data, *args, **kwargs):
@@ -28,3 +31,6 @@ class TransformScoreTests(unittest.TestCase):
         self.assertEqual(len(saved[0]), 1)
         self.assertEqual(saved[0].fthg.tolist(), [2])
         self.assertEqual(saved[0].ftag.tolist(), [0])
+        self.assertTrue(saved[0].b365h.isna().all())
+        self.assertTrue(saved[0].b365a.isna().all())
+        self.assertEqual(saved[0].b365d.tolist(), [3.4])
