@@ -82,6 +82,8 @@ def run_elo(matches: pd.DataFrame, k: float = 20, hfa: float = 60, regress: floa
 def score(matches: pd.DataFrame, elo: pd.DataFrame, seasons: list[str]) -> float:
     """Brier score of the Elo expected score vs actual (1 / 0.5 / 0) on the given seasons."""
     mask = matches.season.isin(seasons)
+    if not mask.any():
+        raise ValueError("No matches available in the requested scoring seasons")
     actual = np.select([matches.fthg > matches.ftag, matches.fthg == matches.ftag], [1.0, 0.5], 0.0)
     return float(np.mean((elo.loc[mask, "elo_exp_home"] - actual[mask]) ** 2))
 
@@ -90,6 +92,8 @@ def tune(matches: pd.DataFrame) -> dict:
     seasons = sorted(matches.season.unique(), key=season_order)
     # 2000/01 is burn-in; tune on the seasons before the first out-of-sample season
     tune_seasons = [s for s in seasons[1:] if season_order(s) < season_order(FIRST_TEST_SEASON)]
+    if not tune_seasons:
+        raise ValueError("Elo tuning requires seasons after burn-in and before the test period")
     best = None
     for k, hfa, reg in itertools.product([10, 15, 20, 25, 30, 40], [30, 45, 60, 75, 90], [0.0, 0.1, 0.2, 0.33, 0.5]):
         s = score(matches, run_elo(matches, k, hfa, reg), tune_seasons)
