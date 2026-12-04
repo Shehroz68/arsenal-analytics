@@ -38,6 +38,10 @@ def mov_multiplier(goal_diff: int, winner_elo_edge: float) -> float:
 
 def run_elo(matches: pd.DataFrame, k: float = 20, hfa: float = 60, regress: float = 0.2) -> pd.DataFrame:
     """matches must be sorted by date and contain season, hometeam, awayteam, fthg, ftag."""
+    if "date" in matches:
+        dates = pd.to_datetime(matches["date"], format="mixed", errors="coerce")
+        if dates.isna().any() or not dates.is_monotonic_increasing:
+            raise ValueError("Elo matches must have valid dates sorted in chronological order")
     ratings: dict[str, float] = {}
     out = np.zeros((len(matches), 3))
     current_season = None
