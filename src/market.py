@@ -74,16 +74,18 @@ def market_probs(m: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
-def bootstrap_ci(x: np.ndarray, n: int = 2000, stat=np.mean) -> tuple[float, float]:
+def bootstrap_ci(x: np.ndarray, n: int = 2000, stat=np.mean, *, rng=None) -> tuple[float, float]:
+    """Percentile interval; pass a seeded Generator for independently reproducible runs."""
     x = np.asarray(x)
     if x.ndim != 1 or not x.size:
         raise ValueError("Bootstrap input must be a nonempty one-dimensional array")
     if not isinstance(n, (int, np.integer)) or isinstance(n, bool) or n <= 0:
         raise ValueError("Bootstrap sample count must be a positive integer")
+    generator = RNG if rng is None else rng
     # Bound temporary resampling arrays rather than allocating n * len(x) at once.
     samples = []
     for start in range(0, n, 100):
-        idx = RNG.integers(0, len(x), size=(min(100, n - start), len(x)))
+        idx = generator.integers(0, len(x), size=(min(100, n - start), len(x)))
         samples.append(np.asarray(stat(x[idx], axis=1)))
     s = np.concatenate(samples)
     return float(np.percentile(s, 2.5)), float(np.percentile(s, 97.5))
