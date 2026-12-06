@@ -1,4 +1,6 @@
 """Download every Premier League season (2000/01 - 2025/26) from football-data.co.uk."""
+import csv
+import io
 import pathlib
 import requests
 
@@ -12,6 +14,10 @@ for s in seasons:
     try:
         r = requests.get(url, timeout=30)
         ok = r.ok and len(r.content) > 1000
+        if ok:
+            header = next(csv.reader(io.StringIO(r.content.decode("latin-1"))), [])
+            required = {"Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR"}
+            ok = required.issubset({cell.strip() for cell in header})
     except requests.RequestException as e:
         ok, r = False, e
     if ok:

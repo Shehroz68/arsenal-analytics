@@ -22,7 +22,7 @@ class DownloadTests(unittest.TestCase):
             self.assertEqual(len(list(Path(directory).glob("*.csv"))), 26)
 
     def test_success(self):
-        self.run_download(types.SimpleNamespace(ok=True, content=b"a" * 1001))
+        self.run_download(types.SimpleNamespace(ok=True, content=b"Date,HomeTeam,AwayTeam,FTHG,FTAG,FTR\n" + b"01/01/20,A,B,1,0,H\n" * 60))
 
     def test_http_failure(self):
         with self.assertRaises(SystemExit) as error:
@@ -36,3 +36,13 @@ class DownloadTests(unittest.TestCase):
     def test_network_failure(self):
         with self.assertRaises(SystemExit):
             self.run_download(error=RuntimeError("offline"))
+
+
+    def test_large_html_response_rejected(self):
+        with self.assertRaises(SystemExit) as error:
+            self.run_download(types.SimpleNamespace(ok=True, content=b"<html>error</html>" * 100, status_code=200))
+        self.assertEqual(error.exception.code, 1)
+
+    def test_unrelated_csv_rejected(self):
+        with self.assertRaises(SystemExit):
+            self.run_download(types.SimpleNamespace(ok=True, content=b"name,value\n" + b"a,1\n" * 300, status_code=200))
