@@ -2,7 +2,23 @@
 import csv
 import io
 import pathlib
+import tempfile
+import os
 import requests
+
+
+def save_download(path, content):
+    """Replace a cached season only after the complete new file is written."""
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
+            temporary = pathlib.Path(handle.name)
+            handle.write(content)
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
 
 out = pathlib.Path("data/raw/fd")
 out.mkdir(parents=True, exist_ok=True)
@@ -21,7 +37,7 @@ for s in seasons:
     except requests.RequestException as e:
         ok, r = False, e
     if ok:
-        (out / f"E0_{s}.csv").write_bytes(r.content)
+        save_download(out / f"E0_{s}.csv", r.content)
         print("ok", s)
     else:
         print("FAILED", s, getattr(r, "status_code", r))

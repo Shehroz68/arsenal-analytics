@@ -1,6 +1,7 @@
 """Download failures must stop the pipeline before stale data is used."""
 from pathlib import Path
 import runpy
+import os
 import tempfile
 import types
 import unittest
@@ -16,10 +17,20 @@ class DownloadTests(unittest.TestCase):
         fake.get = Mock(return_value=response, side_effect=error)
         with tempfile.TemporaryDirectory() as directory:
             with patch.dict("sys.modules", {"requests": fake}):
-                with patch("pathlib.Path", wraps=Path) as paths:
-                    paths.return_value = Path(directory)
-                    runpy.run_path(str(SCRIPT), run_name="__main__")
-            self.assertEqual(len(list(Path(directory).glob("*.csv"))), 26)
+                previous = os.getcwd()
+                try:
+                    os.chdir(directory)
+                    namespace = runpy.run_path(str(SCRIPT), run_name="__main__")
+                finally:
+                    os.chdir(previous)
+            self.assertEqual(len(list((Path(directory) / "data/raw/fd").glob("*.csv"))), 26)
+            target = Path(directory) / "cached.csv"
+            target.write_bytes(b"original")
+            with patch("os.replace", side_effect=OSError("replace failed")):
+                with self.assertRaises(OSError):
+                    namespace["save_download"](target, b"new")
+            self.assertEqual(target.read_bytes(), b"original")
+            self.assertEqual(sorted(p.name for p in Path(directory).iterdir()), ["cached.csv", "data"])
 
     def test_success(self):
         self.run_download(types.SimpleNamespace(ok=True, content=b"Date,HomeTeam,AwayTeam,FTHG,FTAG,FTR\n" + b"01/01/20,A,B,1,0,H\n" * 60))
