@@ -57,3 +57,16 @@ class DownloadTests(unittest.TestCase):
     def test_unrelated_csv_rejected(self):
         with self.assertRaises(SystemExit):
             self.run_download(types.SimpleNamespace(ok=True, content=b"name,value\n" + b"a,1\n" * 300, status_code=200))
+
+
+class DownloadImportTests(unittest.TestCase):
+    def test_import_has_no_network_or_directory_side_effects(self):
+        from unittest.mock import Mock
+        fake = types.SimpleNamespace(get=Mock(), RequestException=RuntimeError)
+        with patch.dict("sys.modules", {"requests": fake}):
+            with patch("pathlib.Path.mkdir") as mkdir:
+                namespace = runpy.run_path(str(SCRIPT), run_name="download_module")
+        fake.get.assert_not_called()
+        mkdir.assert_not_called()
+        self.assertTrue(callable(namespace["save_download"]))
+        self.assertTrue(callable(namespace["main"]))
