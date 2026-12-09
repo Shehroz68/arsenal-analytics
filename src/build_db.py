@@ -37,24 +37,29 @@ def parse_dates(s: pd.Series) -> pd.Series:
     return long.fillna(short)
 
 
-frames = []
-for f in sorted(glob.glob("data/raw/fd/E0_*.csv")):
-    season = re.search(r"E0_(\d{4})", f).group(1)
-    df = read_season(f)
-    df = df[[c for c in CORE if c in df.columns]].copy()
-    df["season"] = season
-    df["Date"] = parse_dates(df["Date"])
-    frames.append(df)
-    print(f"{season}: {len(df)} matches")
+def main():
+    frames = []
+    for f in sorted(glob.glob("data/raw/fd/E0_*.csv")):
+        season = re.search(r"E0_(\d{4})", f).group(1)
+        df = read_season(f)
+        df = df[[c for c in CORE if c in df.columns]].copy()
+        df["season"] = season
+        df["Date"] = parse_dates(df["Date"])
+        frames.append(df)
+        print(f"{season}: {len(df)} matches")
 
-matches = pd.concat(frames, ignore_index=True)
-matches = matches[[c for c in CORE if c in matches.columns]]
-matches.columns = [c.lower() for c in matches.columns]
-matches = matches.sort_values(["date", "hometeam"]).reset_index(drop=True)
-matches.insert(0, "match_id", matches.index + 1)
-matches["date"] = matches["date"].dt.strftime("%Y-%m-%d")
+    matches = pd.concat(frames, ignore_index=True)
+    matches = matches[[c for c in CORE if c in matches.columns]]
+    matches.columns = [c.lower() for c in matches.columns]
+    matches = matches.sort_values(["date", "hometeam"]).reset_index(drop=True)
+    matches.insert(0, "match_id", matches.index + 1)
+    matches["date"] = matches["date"].dt.strftime("%Y-%m-%d")
 
-con = sqlite3.connect("data/processed/epl.db")
-matches.to_sql("matches", con, if_exists="replace", index=False)
-con.close()
-print(matches.shape)
+    con = sqlite3.connect("data/processed/epl.db")
+    matches.to_sql("matches", con, if_exists="replace", index=False)
+    con.close()
+    print(matches.shape)
+
+
+if __name__ == "__main__":
+    main()
