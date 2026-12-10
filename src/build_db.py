@@ -21,9 +21,14 @@ CORE = ["season", "Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "FTR",
 def read_season(path: str) -> pd.DataFrame:
     with open(path, encoding="latin-1", newline="") as fh:
         rows = list(csv.reader(fh))
+    if not rows:
+        raise ValueError(f"Season CSV is empty: {path}")
     header = [h.strip() for h in rows[0]]
     while header and header[-1] == "":  # trailing empty header cells
         header.pop()
+    missing = {"HomeTeam", "AwayTeam"} - set(header)
+    if missing:
+        raise ValueError(f"Season CSV {path} is missing columns: {', '.join(sorted(missing))}")
     n = len(header)
     body = [(r + [""] * n)[:n] for r in rows[1:] if any(cell.strip() for cell in r)]
     df = pd.DataFrame(body, columns=header).replace("", None)
@@ -48,6 +53,8 @@ def main():
         frames.append(df)
         print(f"{season}: {len(df)} matches")
 
+    if not frames:
+        raise ValueError("No season CSV files found in data/raw/fd; run python src/download.py first")
     matches = pd.concat(frames, ignore_index=True)
     matches = matches[[c for c in CORE if c in matches.columns]]
     matches.columns = [c.lower() for c in matches.columns]

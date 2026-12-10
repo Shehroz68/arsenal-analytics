@@ -32,3 +32,20 @@ class BuildDatabaseTests(unittest.TestCase):
             result = self.load_helpers()["read_season"](str(path))
         self.assertEqual(result.HomeTeam.tolist(), ["A", "C"])
         self.assertEqual(result.FTHG.tolist(), ["2", None])
+
+
+    def test_invalid_csv_errors_identify_file(self):
+        for content in ("", "name,value\na,1\n"):
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "broken.csv"
+                path.write_text(content)
+                with self.assertRaisesRegex(ValueError, "broken.csv"):
+                    self.load_helpers()["read_season"](str(path))
+
+    def test_no_downloads_reports_next_step_without_opening_database(self):
+        helpers = self.load_helpers()
+        with patch("glob.glob", return_value=[]):
+            with patch("sqlite3.connect") as connect:
+                with self.assertRaisesRegex(ValueError, "src/download.py"):
+                    helpers["main"]()
+                connect.assert_not_called()
