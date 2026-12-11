@@ -3,7 +3,7 @@ from pathlib import Path
 import runpy
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import pandas as pd
 
 SCRIPT = Path(__file__).resolve().parents[1] / "src/build_db.py"
@@ -49,3 +49,16 @@ class BuildDatabaseTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "src/download.py"):
                     helpers["main"]()
                 connect.assert_not_called()
+
+
+    def test_database_closed_when_write_fails(self):
+        helpers = self.load_helpers()
+        frame = pd.DataFrame({"Date": ["01/01/2020"], "HomeTeam": ["A"], "AwayTeam": ["B"]})
+        con = Mock()
+        with patch("glob.glob", return_value=["data/raw/fd/E0_1920.csv"]):
+            with patch.dict(helpers["main"].__globals__, {"read_season": lambda path: frame.copy()}):
+                with patch("sqlite3.connect", return_value=con):
+                    with patch.object(pd.DataFrame, "to_sql", side_effect=RuntimeError("write failed")):
+                        with self.assertRaisesRegex(RuntimeError, "write failed"):
+                            helpers["main"]()
+        con.close.assert_called_once_with()

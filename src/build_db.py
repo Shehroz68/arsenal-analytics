@@ -4,6 +4,7 @@ Some football-data.co.uk files (e.g. 2003/04, 2004/05) have rows with more comma
 header. pandas would skip those rows, silently losing matches, so each file is read with the
 csv module and every row is trimmed or padded to the header length.
 """
+from contextlib import closing
 import csv
 import glob
 import re
@@ -62,9 +63,8 @@ def main():
     matches.insert(0, "match_id", matches.index + 1)
     matches["date"] = matches["date"].dt.strftime("%Y-%m-%d")
 
-    con = sqlite3.connect("data/processed/epl.db")
-    matches.to_sql("matches", con, if_exists="replace", index=False)
-    con.close()
+    with closing(sqlite3.connect("data/processed/epl.db")) as con:
+        matches.to_sql("matches", con, if_exists="replace", index=False)
     print(matches.shape)
 
 
