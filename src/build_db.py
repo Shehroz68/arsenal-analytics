@@ -33,6 +33,8 @@ def read_season(path: str) -> pd.DataFrame:
     n = len(header)
     body = [(r + [""] * n)[:n] for r in rows[1:] if any(cell.strip() for cell in r)]
     df = pd.DataFrame(body, columns=header).replace("", None)
+    for column in ("HomeTeam", "AwayTeam"):
+        df[column] = df[column].str.strip().replace("", None)
     return df.dropna(subset=["HomeTeam", "AwayTeam"])
 
 

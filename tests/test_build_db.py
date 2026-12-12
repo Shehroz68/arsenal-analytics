@@ -62,3 +62,13 @@ class BuildDatabaseTests(unittest.TestCase):
                         with self.assertRaisesRegex(RuntimeError, "write failed"):
                             helpers["main"]()
         con.close.assert_called_once_with()
+
+
+    def test_whitespace_team_names_are_cleaned_and_empty_teams_dropped(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "season.csv"
+            path.write_text("HomeTeam,AwayTeam,FTHG\n Arsenal , Chelsea ,2\n   ,B,1\nC,   ,0\n")
+            result = self.load_helpers()["read_season"](str(path))
+        self.assertEqual(result.HomeTeam.tolist(), ["Arsenal"])
+        self.assertEqual(result.AwayTeam.tolist(), ["Chelsea"])
+        self.assertEqual(result.FTHG.tolist(), ["2"])
