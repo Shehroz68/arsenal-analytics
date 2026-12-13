@@ -27,6 +27,9 @@ def read_season(path: str) -> pd.DataFrame:
     header = [h.strip() for h in rows[0]]
     while header and header[-1] == "":  # trailing empty header cells
         header.pop()
+    duplicates = sorted({name for name in header if header.count(name) > 1})
+    if duplicates:
+        raise ValueError(f"Season CSV {path} has duplicate columns: {', '.join(duplicates)}")
     missing = {"HomeTeam", "AwayTeam"} - set(header)
     if missing:
         raise ValueError(f"Season CSV {path} is missing columns: {', '.join(sorted(missing))}")

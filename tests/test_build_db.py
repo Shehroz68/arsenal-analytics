@@ -72,3 +72,13 @@ class BuildDatabaseTests(unittest.TestCase):
         self.assertEqual(result.HomeTeam.tolist(), ["Arsenal"])
         self.assertEqual(result.AwayTeam.tolist(), ["Chelsea"])
         self.assertEqual(result.FTHG.tolist(), ["2"])
+
+
+    def test_duplicate_headers_rejected_with_file_and_column(self):
+        for header in ("HomeTeam,AwayTeam,HomeTeam", "HomeTeam,AwayTeam, HomeTeam "):
+            with self.subTest(header=header):
+                with tempfile.TemporaryDirectory() as directory:
+                    path = Path(directory) / "duplicate.csv"
+                    path.write_text(header + "\nA,B,C\n")
+                    with self.assertRaisesRegex(ValueError, "duplicate.csv.*duplicate columns: HomeTeam"):
+                        self.load_helpers()["read_season"](str(path))
