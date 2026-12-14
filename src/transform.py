@@ -28,6 +28,10 @@ def main():
         if c in m:
             m[c] = pd.to_numeric(m[c], errors="coerce")
     m = m.dropna(subset=["date", "fthg", "ftag"]).copy()
+    valid_scores = np.isfinite(m[["fthg", "ftag"]]).all(axis=1)
+    valid_scores &= (m[["fthg", "ftag"]] >= 0).all(axis=1)
+    valid_scores &= (m[["fthg", "ftag"]] % 1 == 0).all(axis=1)
+    m = m.loc[valid_scores].copy()
     dupes = m.duplicated(subset=["date", "hometeam", "awayteam"])
     if dupes.any():
         print(f"dropping {dupes.sum()} duplicate rows")

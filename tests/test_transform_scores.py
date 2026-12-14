@@ -20,6 +20,11 @@ class TransformScoreTests(unittest.TestCase):
         frame["b365h"] = float("inf")
         frame["b365d"] = "3.4"
         frame["b365a"] = float("-inf")
+        for index, score in enumerate((-1, 1.5, float("inf"))):
+            invalid = frame.iloc[[1]].copy()
+            invalid["date"] = f"2020-02-{index + 1:02d}"
+            invalid["fthg"] = score
+            frame = pd.concat([frame, invalid], ignore_index=True)
         report = pd.DataFrame(columns=["season", "position", "pts", "gf", "ga", "goals_per_sot"])
         saved = []
         def save(data, *args, **kwargs):
