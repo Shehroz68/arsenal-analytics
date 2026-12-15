@@ -79,6 +79,8 @@ def bootstrap_ci(x: np.ndarray, n: int = 2000, stat=np.mean, *, rng=None) -> tup
     x = np.asarray(x)
     if x.ndim != 1 or not x.size:
         raise ValueError("Bootstrap input must be a nonempty one-dimensional array")
+    if x.dtype.kind not in "iuf" or not np.isfinite(x).all():
+        raise ValueError("Bootstrap input must contain only finite real numbers")
     if not isinstance(n, (int, np.integer)) or isinstance(n, bool) or n <= 0:
         raise ValueError("Bootstrap sample count must be a positive integer")
     generator = RNG if rng is None else rng

@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -45,3 +45,16 @@ class BootstrapReproducibilityTests(unittest.TestCase):
         with patch.object(market, "RNG", global_rng):
             market.bootstrap_ci([1, 2, 3], n=11, rng=np.random.default_rng(1))
         self.assertEqual(global_rng.integers(1000000), reference.integers(1000000))
+
+
+class BootstrapFiniteInputTests(unittest.TestCase):
+    def test_invalid_values_fail_before_sampling(self):
+        for values in ([1, np.nan], [1, np.inf], [-np.inf, 2], ["1", "2"], [1 + 2j]):
+            generator = Mock()
+            with self.subTest(values=values):
+                with self.assertRaisesRegex(ValueError, "finite real numbers"):
+                    market.bootstrap_ci(values, rng=generator)
+                generator.integers.assert_not_called()
+
+    def test_finite_negative_values_are_valid(self):
+        self.assertEqual(market.bootstrap_ci([-2, -2], n=10), (-2, -2))
