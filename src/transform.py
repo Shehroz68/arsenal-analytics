@@ -32,6 +32,11 @@ def main():
     valid_scores &= (m[["fthg", "ftag"]] >= 0).all(axis=1)
     valid_scores &= (m[["fthg", "ftag"]] % 1 == 0).all(axis=1)
     m = m.loc[valid_scores].copy()
+    # Scores are authoritative; stale or missing result labels corrupt SQL points.
+    m["ftr"] = np.select(
+        [m["fthg"] > m["ftag"], m["fthg"] < m["ftag"]],
+        ["H", "A"], default="D",
+    )
     dupes = m.duplicated(subset=["date", "hometeam", "awayteam"])
     if dupes.any():
         print(f"dropping {dupes.sum()} duplicate rows")
