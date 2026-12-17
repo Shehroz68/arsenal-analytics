@@ -102,6 +102,10 @@ streamlit run app/streamlit_app.py   # dashboard
 
 Run everything from the repo root.
 
+To rerun the pipeline using the league CSVs already in `data/raw/fd/`, run
+`python run_all.py --skip-download`. This skips the football-data download only.
+The StatsBomb step can still fetch events if its local cache is missing.
+
 ## Pipeline
 
 | Step | Script | Output |
