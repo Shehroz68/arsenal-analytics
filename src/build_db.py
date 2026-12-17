@@ -7,6 +7,7 @@ csv module and every row is trimmed or padded to the header length.
 from contextlib import closing
 import csv
 import glob
+from pathlib import Path
 import re
 import sqlite3
 
@@ -68,7 +69,9 @@ def main():
     matches.insert(0, "match_id", matches.index + 1)
     matches["date"] = matches["date"].dt.strftime("%Y-%m-%d")
 
-    with closing(sqlite3.connect("data/processed/epl.db")) as con:
+    db_path = Path("data/processed/epl.db")
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(db_path)) as con:
         matches.to_sql("matches", con, if_exists="replace", index=False)
     print(matches.shape)
 

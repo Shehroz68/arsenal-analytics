@@ -1,3 +1,5 @@
+import sqlite3
+import subprocess
 import sys
 from pathlib import Path
 import runpy
@@ -82,3 +84,27 @@ class BuildDatabaseTests(unittest.TestCase):
                     path.write_text(header + "\nA,B,C\n")
                     with self.assertRaisesRegex(ValueError, "duplicate.csv.*duplicate columns: HomeTeam"):
                         self.load_helpers()["read_season"](str(path))
+
+    def test_script_creates_missing_database_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            raw = root / "data/raw/fd"
+            raw.mkdir(parents=True)
+            (raw / "E0_1920.csv").write_text(
+                "Date,HomeTeam,AwayTeam,FTHG,FTAG,FTR\n"
+                "18/01/2020,Arsenal,Chelsea,2,1,H\n"
+            )
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT)], cwd=root, capture_output=True, text=True
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            database = root / "data/processed/epl.db"
+            self.assertTrue(database.is_file())
+            con = sqlite3.connect(database)
+            try:
+                self.assertEqual(
+                    con.execute("SELECT date, hometeam, awayteam FROM matches").fetchone(),
+                    ("2020-01-18", "Arsenal", "Chelsea"),
+                )
+            finally:
+                con.close()
