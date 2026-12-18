@@ -54,6 +54,9 @@ def main():
     for f in sorted(glob.glob("data/raw/fd/E0_*.csv")):
         season = re.search(r"E0_(\d{4})", f).group(1)
         df = read_season(f)
+        missing = {"Date", "FTHG", "FTAG"} - set(df.columns)
+        if missing:
+            raise ValueError(f"Season CSV {f} is missing columns: {', '.join(sorted(missing))}")
         df = df[[c for c in CORE if c in df.columns]].copy()
         df["season"] = season
         df["Date"] = parse_dates(df["Date"])

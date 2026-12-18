@@ -55,7 +55,7 @@ class BuildDatabaseTests(unittest.TestCase):
 
     def test_database_closed_when_write_fails(self):
         helpers = self.load_helpers()
-        frame = pd.DataFrame({"Date": ["01/01/2020"], "HomeTeam": ["A"], "AwayTeam": ["B"]})
+        frame = pd.DataFrame({"Date": ["01/01/2020"], "HomeTeam": ["A"], "AwayTeam": ["B"], "FTHG": [1], "FTAG": [0]})
         con = Mock()
         with patch("glob.glob", return_value=["data/raw/fd/E0_1920.csv"]):
             with patch.dict(helpers["main"].__globals__, {"read_season": lambda path: frame.copy()}):
@@ -108,3 +108,16 @@ class BuildDatabaseTests(unittest.TestCase):
                 )
             finally:
                 con.close()
+
+    def test_build_rejects_missing_date_or_score_columns_before_opening_database(self):
+        for missing in ("Date", "FTHG", "FTAG"):
+            with self.subTest(missing=missing), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "E0_1920.csv"
+                row = {"Date": "01/01/2020", "HomeTeam": "A", "AwayTeam": "B", "FTHG": "1", "FTAG": "0"}
+                del row[missing]
+                path.write_text(",".join(row) + "\n" + ",".join(row.values()) + "\n")
+                helpers = self.load_helpers()
+                with patch("glob.glob", return_value=[str(path)]), patch("sqlite3.connect") as connect:
+                    with self.assertRaisesRegex(ValueError, f"E0_1920.csv.*missing columns: {missing}"):
+                        helpers["main"]()
+                    connect.assert_not_called()
