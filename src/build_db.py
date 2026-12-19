@@ -60,6 +60,8 @@ def main():
         df = df[[c for c in CORE if c in df.columns]].copy()
         df["season"] = season
         df["Date"] = parse_dates(df["Date"])
+        if not df["Date"].notna().any():
+            raise ValueError(f"Season CSV {f} has no matches with a valid date")
         frames.append(df)
         print(f"{season}: {len(df)} matches")
 
