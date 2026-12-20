@@ -22,10 +22,10 @@ class BuildDatabaseTests(unittest.TestCase):
         self.assertTrue(callable(self.load_helpers()["main"]))
 
     def test_mixed_date_formats(self):
-        parsed = self.load_helpers()["parse_dates"](pd.Series(["01/02/03", "02/03/2020", "bad"]))
+        parsed = self.load_helpers()["parse_dates"](pd.Series(["01/02/03 ", " 02/03/2020", "bad", None]))
         self.assertEqual(parsed.iloc[0], pd.Timestamp("2003-02-01"))
         self.assertEqual(parsed.iloc[1], pd.Timestamp("2020-03-02"))
-        self.assertTrue(pd.isna(parsed.iloc[2]))
+        self.assertTrue(parsed.iloc[2:].isna().all())
 
     def test_extra_columns_and_blank_rows_preserve_matches(self):
         with tempfile.TemporaryDirectory() as directory:

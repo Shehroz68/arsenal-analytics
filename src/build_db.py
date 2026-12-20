@@ -44,6 +44,7 @@ def read_season(path: str) -> pd.DataFrame:
 
 def parse_dates(s: pd.Series) -> pd.Series:
     """Early seasons use dd/mm/yy, later ones dd/mm/yyyy."""
+    s = s.astype("string").str.strip()
     long = pd.to_datetime(s, format="%d/%m/%Y", errors="coerce")
     short = pd.to_datetime(s, format="%d/%m/%y", errors="coerce")
     return long.fillna(short)
