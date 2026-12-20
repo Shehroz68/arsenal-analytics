@@ -104,7 +104,8 @@ Run everything from the repo root.
 
 To rerun the pipeline using the league CSVs already in `data/raw/fd/`, run
 `python run_all.py --skip-download`. This skips the football-data download only.
-The StatsBomb step can still fetch events if its local cache is missing.
+The StatsBomb step still requests season match
+lists and reuses cached per-match shot files when available.
 
 ## Pipeline
 
