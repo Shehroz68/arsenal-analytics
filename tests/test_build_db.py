@@ -132,3 +132,13 @@ class BuildDatabaseTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "E0_1920.csv.*no matches with a valid date"):
                         helpers["main"]()
                     connect.assert_not_called()
+
+    def test_build_rejects_unexpected_season_filenames(self):
+        for filename in ("E0_latest.csv", "E0_1920_backup.csv", "E0_19201.csv"):
+            with self.subTest(filename=filename):
+                helpers = self.load_helpers()
+                with patch("glob.glob", return_value=[f"data/raw/fd/{filename}"]):
+                    with patch("sqlite3.connect") as connect:
+                        with self.assertRaisesRegex(ValueError, "Unexpected season CSV filename.*" + filename):
+                            helpers["main"]()
+                        connect.assert_not_called()

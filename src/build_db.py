@@ -53,7 +53,10 @@ def parse_dates(s: pd.Series) -> pd.Series:
 def main():
     frames = []
     for f in sorted(glob.glob("data/raw/fd/E0_*.csv")):
-        season = re.search(r"E0_(\d{4})", f).group(1)
+        match = re.fullmatch(r"E0_([0-9]{4})\.csv", Path(f).name)
+        if match is None:
+            raise ValueError(f"Unexpected season CSV filename: {f} (expected E0_YYZZ.csv)")
+        season = match.group(1)
         df = read_season(f)
         missing = {"Date", "FTHG", "FTAG"} - set(df.columns)
         if missing:
