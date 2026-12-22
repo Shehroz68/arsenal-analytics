@@ -4,6 +4,7 @@
 - Drops matches with missing results, flags duplicates.
 - Creates views: team_matches, season_table, arsenal_seasons (sql/02_views.sql).
 """
+from contextlib import closing
 import sqlite3
 
 import numpy as np
@@ -17,45 +18,45 @@ TEAM_ALIASES: dict[str, str] = {}
 
 
 def main():
-    con = sqlite3.connect(DB_PATH)
-    m = pd.read_sql("SELECT * FROM matches", con)
-    n0 = len(m)
+    with closing(sqlite3.connect(DB_PATH)) as con:
+        m = pd.read_sql("SELECT * FROM matches", con)
+        n0 = len(m)
 
-    for col in ("hometeam", "awayteam"):
-        m[col] = m[col].str.strip().replace(TEAM_ALIASES)
+        for col in ("hometeam", "awayteam"):
+            m[col] = m[col].str.strip().replace(TEAM_ALIASES)
 
-    for c in ["fthg", "ftag", "hs", "as", "hst", "ast", "hf", "af", "hc", "ac", "hy", "ay", "hr", "ar"]:
-        if c in m:
-            m[c] = pd.to_numeric(m[c], errors="coerce")
-    m = m.dropna(subset=["date", "fthg", "ftag"]).copy()
-    valid_scores = np.isfinite(m[["fthg", "ftag"]]).all(axis=1)
-    valid_scores &= (m[["fthg", "ftag"]] >= 0).all(axis=1)
-    valid_scores &= (m[["fthg", "ftag"]] % 1 == 0).all(axis=1)
-    m = m.loc[valid_scores].copy()
-    # Scores are authoritative; stale or missing result labels corrupt SQL points.
-    m["ftr"] = np.select(
-        [m["fthg"] > m["ftag"], m["fthg"] < m["ftag"]],
-        ["H", "A"], default="D",
-    )
-    dupes = m.duplicated(subset=["date", "hometeam", "awayteam"])
-    if dupes.any():
-        print(f"dropping {dupes.sum()} duplicate rows")
-        m = m[~dupes].copy()
+        for c in ["fthg", "ftag", "hs", "as", "hst", "ast", "hf", "af", "hc", "ac", "hy", "ay", "hr", "ar"]:
+            if c in m:
+                m[c] = pd.to_numeric(m[c], errors="coerce")
+        m = m.dropna(subset=["date", "fthg", "ftag"]).copy()
+        valid_scores = np.isfinite(m[["fthg", "ftag"]]).all(axis=1)
+        valid_scores &= (m[["fthg", "ftag"]] >= 0).all(axis=1)
+        valid_scores &= (m[["fthg", "ftag"]] % 1 == 0).all(axis=1)
+        m = m.loc[valid_scores].copy()
+        # Scores are authoritative; stale or missing result labels corrupt SQL points.
+        m["ftr"] = np.select(
+            [m["fthg"] > m["ftag"], m["fthg"] < m["ftag"]],
+            ["H", "A"], default="D",
+        )
+        dupes = m.duplicated(subset=["date", "hometeam", "awayteam"])
+        if dupes.any():
+            print(f"dropping {dupes.sum()} duplicate rows")
+            m = m[~dupes].copy()
 
-    for c in ["b365h", "b365d", "b365a", "psh", "psd", "psa", "whh", "whd", "wha"]:
-        if c in m:
-            m[c] = pd.to_numeric(m[c], errors="coerce")
-            m.loc[~np.isfinite(m[c]) | (m[c] <= 1.0), c] = None  # invalid decimal odds
+        for c in ["b365h", "b365d", "b365a", "psh", "psd", "psa", "whh", "whd", "wha"]:
+            if c in m:
+                m[c] = pd.to_numeric(m[c], errors="coerce")
+                m.loc[~np.isfinite(m[c]) | (m[c] <= 1.0), c] = None  # invalid decimal odds
 
-    m = m.sort_values(["date", "hometeam"]).reset_index(drop=True)
-    m.to_sql("matches", con, if_exists="replace", index=False)
-    con.executescript((ROOT / "sql" / "02_views.sql").read_text())
-    con.execute("CREATE INDEX IF NOT EXISTS ix_matches_date ON matches(date)")
-    con.commit()
+        m = m.sort_values(["date", "hometeam"]).reset_index(drop=True)
+        m.to_sql("matches", con, if_exists="replace", index=False)
+        con.executescript((ROOT / "sql" / "02_views.sql").read_text())
+        con.execute("CREATE INDEX IF NOT EXISTS ix_matches_date ON matches(date)")
+        con.commit()
 
-    print(f"matches: {n0} -> {len(m)} rows")
-    print(pd.read_sql("SELECT season, position, pts, gf, ga, goals_per_sot FROM arsenal_seasons", con).to_string(index=False))
-    con.close()
+        print(f"matches: {n0} -> {len(m)} rows")
+        print(pd.read_sql("SELECT season, position, pts, gf, ga, goals_per_sot FROM arsenal_seasons", con).to_string(index=False))
+
 
 
 if __name__ == "__main__":

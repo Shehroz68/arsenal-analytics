@@ -10,6 +10,14 @@ import transform
 
 
 class TransformScoreTests(unittest.TestCase):
+    def test_connection_closes_when_match_read_fails(self):
+        connection = Mock()
+        with patch.object(transform.sqlite3, "connect", return_value=connection):
+            with patch.object(transform.pd, "read_sql", side_effect=RuntimeError("read failed")):
+                with self.assertRaisesRegex(RuntimeError, "read failed"):
+                    transform.main()
+        connection.close.assert_called_once_with()
+
     def test_invalid_scores_removed_after_numeric_conversion(self):
         frame = pd.DataFrame({"date": ["2020-01-01", "2020-01-02", "2020-01-03", "2020-01-04"],
                               "hometeam": ["A"] * 4, "awayteam": ["B"] * 4,
