@@ -23,12 +23,12 @@ def main():
         n0 = len(m)
 
         for col in ("hometeam", "awayteam"):
-            m[col] = m[col].str.strip().replace(TEAM_ALIASES)
+            m[col] = m[col].str.strip().replace(TEAM_ALIASES).replace("", None)
 
         for c in ["fthg", "ftag", "hs", "as", "hst", "ast", "hf", "af", "hc", "ac", "hy", "ay", "hr", "ar"]:
             if c in m:
                 m[c] = pd.to_numeric(m[c], errors="coerce")
-        m = m.dropna(subset=["date", "fthg", "ftag"]).copy()
+        m = m.dropna(subset=["date", "hometeam", "awayteam", "fthg", "ftag"]).copy()
         valid_scores = np.isfinite(m[["fthg", "ftag"]]).all(axis=1)
         valid_scores &= (m[["fthg", "ftag"]] >= 0).all(axis=1)
         valid_scores &= (m[["fthg", "ftag"]] % 1 == 0).all(axis=1)

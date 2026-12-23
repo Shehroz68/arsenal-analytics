@@ -34,6 +34,12 @@ class TransformScoreTests(unittest.TestCase):
             invalid["date"] = f"2020-02-{index + 1:02d}"
             invalid["fthg"] = score
             frame = pd.concat([frame, invalid], ignore_index=True)
+        # Older databases can contain matches without either team's name.
+        for team_column in ("hometeam", "awayteam"):
+            for name in ("   ", None):
+                invalid = frame.iloc[[1]].copy()
+                invalid[team_column] = name
+                frame = pd.concat([frame, invalid], ignore_index=True)
         report = pd.DataFrame(columns=["season", "position", "pts", "gf", "ga", "goals_per_sot"])
         saved = []
         def save(data, *args, **kwargs):
