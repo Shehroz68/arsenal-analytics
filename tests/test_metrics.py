@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from metrics import brier_per_match, result_to_int, rps_per_match
+from metrics import EPS, log_loss_per_match, brier_per_match, result_to_int, rps_per_match
 
 
 def test_rps_perfect_and_worst():
@@ -35,3 +35,10 @@ def test_result_to_int_rejects_invalid_results(invalid):
 
 def test_result_to_int_empty():
     assert result_to_int([]).size == 0
+
+def test_log_loss_clipping_is_finite_for_float16_forecasts():
+    forecasts = np.array([[0, 1, 0], [1, 0, 0]], dtype=np.float16)
+    with np.errstate(divide="raise", invalid="raise"):
+        losses = log_loss_per_match(forecasts, np.array([0, 0]))
+    np.testing.assert_allclose(losses, [-np.log(EPS), 0])
+    np.testing.assert_array_equal(forecasts, [[0, 1, 0], [1, 0, 0]])

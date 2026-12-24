@@ -36,7 +36,9 @@ def one_hot(y: np.ndarray) -> np.ndarray:
 
 def log_loss_per_match(p: np.ndarray, y: np.ndarray) -> np.ndarray:
     p, y = _validate_forecasts(p, y)
-    return -np.log(np.clip(p[np.arange(len(y)), y], EPS, 1))
+    # float16 cannot represent EPS, so promote before clipping zero probabilities.
+    observed = p[np.arange(len(y)), y].astype(float)
+    return -np.log(np.clip(observed, EPS, 1))
 
 
 def brier_per_match(p: np.ndarray, y: np.ndarray) -> np.ndarray:
