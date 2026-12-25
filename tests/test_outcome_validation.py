@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from metrics import one_hot, log_loss_per_match, brier_per_match, rps_per_match
+from metrics import result_to_int, one_hot, log_loss_per_match, brier_per_match, rps_per_match
 
 
 class OutcomeTests(unittest.TestCase):
@@ -22,3 +22,15 @@ class OutcomeTests(unittest.TestCase):
 
     def test_empty_one_hot(self):
         self.assertEqual(one_hot([]).shape, (0, 3))
+
+    def test_result_conversion_rejects_scalar_and_matrix_inputs(self):
+        for results in ("H", [["H"], ["A"]], np.empty((0, 1), dtype=str)):
+            with self.subTest(results=results):
+                with self.assertRaisesRegex(ValueError, "one-dimensional"):
+                    result_to_int(results)
+
+    def test_result_conversion_outputs_feed_metrics_directly(self):
+        outcomes = result_to_int(["H", "D", "A"])
+        np.testing.assert_array_equal(outcomes, [0, 1, 2])
+        np.testing.assert_allclose(log_loss_per_match(np.eye(3), outcomes), 0)
+        self.assertEqual(result_to_int([]).shape, (0,))
