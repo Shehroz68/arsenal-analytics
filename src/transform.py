@@ -29,6 +29,7 @@ def main():
             if c in m:
                 m[c] = pd.to_numeric(m[c], errors="coerce")
         m = m.dropna(subset=["date", "hometeam", "awayteam", "fthg", "ftag"]).copy()
+        m = m.loc[m["hometeam"] != m["awayteam"]].copy()
         valid_scores = np.isfinite(m[["fthg", "ftag"]]).all(axis=1)
         valid_scores &= (m[["fthg", "ftag"]] >= 0).all(axis=1)
         valid_scores &= (m[["fthg", "ftag"]] % 1 == 0).all(axis=1)

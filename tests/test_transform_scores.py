@@ -40,6 +40,10 @@ class TransformScoreTests(unittest.TestCase):
                 invalid = frame.iloc[[1]].copy()
                 invalid[team_column] = name
                 frame = pd.concat([frame, invalid], ignore_index=True)
+        self_match = frame.iloc[[1]].copy()
+        self_match["hometeam"] = " A "
+        self_match["awayteam"] = "A"
+        frame = pd.concat([frame, self_match], ignore_index=True)
         report = pd.DataFrame(columns=["season", "position", "pts", "gf", "ga", "goals_per_sot"])
         saved = []
         def save(data, *args, **kwargs):
