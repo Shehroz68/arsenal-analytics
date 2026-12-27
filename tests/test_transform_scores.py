@@ -10,6 +10,21 @@ import transform
 
 
 class TransformScoreTests(unittest.TestCase):
+    def test_empty_cleaned_dataset_does_not_replace_matches(self):
+        frame = pd.DataFrame({
+            "date": ["2020-01-01"], "hometeam": ["A"], "awayteam": ["B"],
+            "fthg": ["bad"], "ftag": [0],
+        })
+        connection = Mock()
+        with patch.object(transform.sqlite3, "connect", return_value=connection):
+            with patch.object(transform.pd, "read_sql", return_value=frame):
+                with patch.object(pd.DataFrame, "to_sql") as write:
+                    with self.assertRaisesRegex(ValueError, "No valid completed matches"):
+                        transform.main()
+                    write.assert_not_called()
+        connection.executescript.assert_not_called()
+        connection.close.assert_called_once_with()
+
     def test_connection_closes_when_match_read_fails(self):
         connection = Mock()
         with patch.object(transform.sqlite3, "connect", return_value=connection):
