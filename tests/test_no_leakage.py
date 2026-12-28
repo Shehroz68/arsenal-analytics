@@ -34,3 +34,24 @@ def test_first_match_has_no_history():
     f = team_features(_team_matches())
     assert np.isnan(f.iloc[0]["gf_r5"])
     assert f.iloc[0]["matches_this_season"] == 0
+
+
+def test_interleaved_teams_keep_independent_history_when_input_is_shuffled():
+    first = _team_matches()
+    second = first.copy()
+    second["team"] = "C"
+    second["match_id"] += 100
+    second["gf"] = 7
+    second["points"] = 3
+    combined = pd.concat([first, second], ignore_index=True).sample(frac=1, random_state=4)
+
+    actual = team_features(combined).set_index("match_id").sort_index()
+    # Each club must get the same history as when processed in isolation.
+    expected = pd.concat([team_features(first), team_features(second)])
+    expected = expected.set_index("match_id").sort_index()
+    pd.testing.assert_frame_equal(actual, expected)
+
+    changed = combined.copy()
+    changed.loc[changed.team == "C", ["gf", "points"]] = [0, 0]
+    after = team_features(changed).set_index("match_id").sort_index()
+    pd.testing.assert_frame_equal(actual.loc[first.match_id], after.loc[first.match_id])
