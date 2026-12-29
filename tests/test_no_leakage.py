@@ -55,3 +55,23 @@ def test_interleaved_teams_keep_independent_history_when_input_is_shuffled():
     changed.loc[changed.team == "C", ["gf", "points"]] = [0, 0]
     after = team_features(changed).set_index("match_id").sort_index()
     pd.testing.assert_frame_equal(actual.loc[first.match_id], after.loc[first.match_id])
+
+
+def test_season_change_resets_season_totals_and_preserves_rolling_form():
+    matches = _team_matches()
+    matches.loc[15:, "season"] = "0102"
+    matches.loc[15:, "date"] = pd.date_range("2001-08-01", periods=15).strftime("%Y-%m-%d")
+    features = team_features(matches).set_index("match_id")
+
+    first = features.loc[15]
+    assert first.matches_this_season == 0
+    assert pd.isna(first.ppg_season)
+    assert pd.isna(first.gdpg_season)
+    assert first.gf_r5 == matches.loc[10:14, "gf"].mean()
+    assert first.rest_days == 21
+
+    second = features.loc[16]
+    assert second.matches_this_season == 1
+    assert second.ppg_season == matches.loc[15, "points"]
+    assert second.gdpg_season == matches.loc[15, "gf"] - matches.loc[15, "ga"]
+    assert second.rest_days == 1
