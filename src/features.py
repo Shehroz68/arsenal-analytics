@@ -54,6 +54,8 @@ def build(con) -> pd.DataFrame:
     m = pd.read_sql("SELECT match_id, season, date, hometeam, awayteam, ftr FROM matches", con)
     elo = pd.read_sql("SELECT match_id, elo_home, elo_away, elo_diff, elo_exp_home FROM elo", con)
     f = m.merge(home, on="match_id").merge(away, on="match_id").merge(elo, on="match_id")
+    if len(f) != len(m) or f.match_id.duplicated().any():
+        raise ValueError("Feature joins must produce exactly one row per match; check team_matches and elo coverage")
     for c in feat_cols:
         if c != "matches_this_season":
             f[f"diff_{c}"] = f[f"home_{c}"] - f[f"away_{c}"]
