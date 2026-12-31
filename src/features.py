@@ -10,6 +10,7 @@ Rolling windows run across season boundaries on purpose (form carries over the s
 
 Output table: features (one row per match; home_*, away_* and diff_* columns)
 """
+from contextlib import closing
 import sqlite3
 
 import numpy as np
@@ -63,11 +64,10 @@ def build(con) -> pd.DataFrame:
 
 
 def main():
-    con = sqlite3.connect(DB_PATH)
-    f = build(con)
-    f.to_sql("features", con, if_exists="replace", index=False)
-    print(f"features: {f.shape[0]} matches x {f.shape[1]} columns")
-    con.close()
+    with closing(sqlite3.connect(DB_PATH)) as con:
+        f = build(con)
+        f.to_sql("features", con, if_exists="replace", index=False)
+        print(f"features: {f.shape[0]} matches x {f.shape[1]} columns")
 
 
 if __name__ == "__main__":

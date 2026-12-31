@@ -1,4 +1,4 @@
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pandas as pd
 import pytest
@@ -23,3 +23,14 @@ def test_feature_build_requires_one_elo_row_per_match(elo_ids):
             else:
                 with pytest.raises(ValueError, match="exactly one row per match"):
                     features.build(object())
+
+
+def test_feature_entry_point_closes_database_when_build_fails():
+    connection = Mock()
+    with patch.object(features.sqlite3, "connect", return_value=connection):
+        with patch.object(features, "build", side_effect=ValueError("incomplete coverage")):
+            with patch.object(pd.DataFrame, "to_sql") as write:
+                with pytest.raises(ValueError, match="incomplete coverage"):
+                    features.main()
+                write.assert_not_called()
+    connection.close.assert_called_once_with()
